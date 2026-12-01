@@ -1,0 +1,260 @@
+/dts-v1/;
+/plugin/;
+
+#define SUNXI_SPI_BUS_MASTER (1 << 0)
+#define SUNXI_SPI_CS_AUTO 0
+
+/ {
+	metadata {
+		title = "Enable 4 DShot SPI TX, 4 PWM outputs and TWI2";
+		compatible = "radxa,cubie-a7z";
+		category = "misc";
+		exclusive = "spi1", "spi2", "spi3", "r_spi", "twi2",
+			    "pwm1_0", "pwm1_3", "pwm1_4", "pwm1_5",
+			    "PD11", "PD12", "PB1", "PB2",
+			    "PJ24", "PJ25", "PL5", "PL6",
+			    "PD16", "PD17",
+			    "PB8", "PD13", "PJ22", "PJ23";
+		description = "Enable four TX-only SPI controllers for DShot300, four normal hardware PWM outputs and TWI2. DShot MOSI: pin 19, pin 29, pin 18, pin 13. PWM: pin 38 (PWM1-0), pin 21 (PWM1-3), pin 5 (PWM1-4), pin 3 (PWM1-5). TWI2: SDA pin 27, SCL pin 28.";
+	};
+};
+
+&pio {
+	/* DShot SPI1: CLK=PD11/pin23, MOSI=PD12/pin19 */
+	dshot_spi1_pins: dshot-spi1-pins {
+		pins = "PD11", "PD12";
+		function = "spi1";
+		drive-strength = <20>;
+	};
+
+	dshot_spi1_sleep: dshot-spi1-sleep {
+		pins = "PD11", "PD12";
+		function = "gpio_in";
+		drive-strength = <10>;
+	};
+
+	/* DShot SPI2: CLK=PB1/pin11, MOSI=PB2/pin29 */
+	dshot_spi2_pins: dshot-spi2-pins {
+		pins = "PB1", "PB2";
+		function = "spi2";
+		drive-strength = <20>;
+	};
+
+	dshot_spi2_sleep: dshot-spi2-sleep {
+		pins = "PB1", "PB2";
+		function = "gpio_in";
+		drive-strength = <10>;
+	};
+
+	/* DShot SPI3: CLK=PJ24/pin16, MOSI=PJ25/pin18 */
+	dshot_spi3_pins: dshot-spi3-pins {
+		pins = "PJ24", "PJ25";
+		function = "spi3";
+		drive-strength = <20>;
+	};
+
+	dshot_spi3_sleep: dshot-spi3-sleep {
+		pins = "PJ24", "PJ25";
+		function = "gpio_in";
+		drive-strength = <10>;
+	};
+
+	/* TWI2: SDA=PD17/pin27, SCL=PD16/pin28 */
+	twi2_custom_pins: twi2-custom-pins {
+		pins = "PD17", "PD16";
+		function = "twi2";
+		drive-strength = <10>;
+		bias-pull-up;
+	};
+
+	twi2_custom_sleep: twi2-custom-sleep {
+		pins = "PD17", "PD16";
+		function = "gpio_in";
+	};
+
+	/* Normal PWM outputs, selected to avoid all SPI/TWI2 pins. */
+	custom_pwm1_0_active: custom-pwm1-0-active {
+		pins = "PB8"; /* physical pin 38 */
+		function = "pwm1_0";
+		drive-strength = <10>;
+	};
+
+	custom_pwm1_0_sleep: custom-pwm1-0-sleep {
+		pins = "PB8";
+		function = "gpio_in";
+		bias-pull-down;
+	};
+
+	custom_pwm1_3_active: custom-pwm1-3-active {
+		pins = "PD13"; /* physical pin 21 */
+		function = "pwm1_3";
+		drive-strength = <10>;
+	};
+
+	custom_pwm1_3_sleep: custom-pwm1-3-sleep {
+		pins = "PD13";
+		function = "gpio_in";
+		bias-pull-down;
+	};
+
+	custom_pwm1_4_active: custom-pwm1-4-active {
+		pins = "PJ22"; /* physical pin 5 */
+		function = "pwm1_4";
+		drive-strength = <10>;
+	};
+
+	custom_pwm1_4_sleep: custom-pwm1-4-sleep {
+		pins = "PJ22";
+		function = "gpio_in";
+		bias-pull-down;
+	};
+
+	custom_pwm1_5_active: custom-pwm1-5-active {
+		pins = "PJ23"; /* physical pin 3 */
+		function = "pwm1_5";
+		drive-strength = <10>;
+	};
+
+	custom_pwm1_5_sleep: custom-pwm1-5-sleep {
+		pins = "PJ23";
+		function = "gpio_in";
+		bias-pull-down;
+	};
+};
+
+&r_pio {
+	/* DShot R-SPI: CLK=PL5/pin22, MOSI=PL6/pin13 */
+	dshot_rspi_pins: dshot-rspi-pins {
+		pins = "PL5", "PL6";
+		/*
+		 * A733 vendor BSP normally names this pinmux function "s_spi0".
+		 * If pinctrl debugfs lists "r_spi" instead, replace only this value.
+		 */
+		function = "s_spi0";
+		drive-strength = <20>;
+	};
+
+	dshot_rspi_sleep: dshot-rspi-sleep {
+		pins = "PL5", "PL6";
+		function = "gpio_in";
+		drive-strength = <10>;
+	};
+};
+
+&spi1 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <50000000>;
+	pinctrl-0 = <&dshot_spi1_pins>;
+	pinctrl-1 = <&dshot_spi1_sleep>;
+	pinctrl-names = "default", "sleep";
+	sunxi,spi-bus-mode = <SUNXI_SPI_BUS_MASTER>;
+	sunxi,spi-cs-mode = <SUNXI_SPI_CS_AUTO>;
+	status = "okay";
+
+	spidev@0 {
+		compatible = "rohm,dh2228fv";
+		reg = <0>;
+		spi-max-frequency = <12000000>;
+		spi-tx-bus-width = <1>;
+		status = "okay";
+	};
+};
+
+&spi2 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <50000000>;
+	pinctrl-0 = <&dshot_spi2_pins>;
+	pinctrl-1 = <&dshot_spi2_sleep>;
+	pinctrl-names = "default", "sleep";
+	sunxi,spi-bus-mode = <SUNXI_SPI_BUS_MASTER>;
+	sunxi,spi-cs-mode = <SUNXI_SPI_CS_AUTO>;
+	status = "okay";
+
+	spidev@0 {
+		compatible = "rohm,dh2228fv";
+		reg = <0>;
+		spi-max-frequency = <12000000>;
+		spi-tx-bus-width = <1>;
+		status = "okay";
+	};
+};
+
+&spi3 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <50000000>;
+	pinctrl-0 = <&dshot_spi3_pins>;
+	pinctrl-1 = <&dshot_spi3_sleep>;
+	pinctrl-names = "default", "sleep";
+	sunxi,spi-bus-mode = <SUNXI_SPI_BUS_MASTER>;
+	sunxi,spi-cs-mode = <SUNXI_SPI_CS_AUTO>;
+	status = "okay";
+
+	spidev@0 {
+		compatible = "rohm,dh2228fv";
+		reg = <0>;
+		spi-max-frequency = <12000000>;
+		spi-tx-bus-width = <1>;
+		status = "okay";
+	};
+};
+
+&r_spi {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <50000000>;
+	pinctrl-0 = <&dshot_rspi_pins>;
+	pinctrl-1 = <&dshot_rspi_sleep>;
+	pinctrl-names = "default", "sleep";
+	sunxi,spi-bus-mode = <SUNXI_SPI_BUS_MASTER>;
+	sunxi,spi-cs-mode = <SUNXI_SPI_CS_AUTO>;
+	status = "okay";
+
+	spidev@0 {
+		compatible = "rohm,dh2228fv";
+		reg = <0>;
+		spi-max-frequency = <12000000>;
+		spi-tx-bus-width = <1>;
+		status = "okay";
+	};
+};
+
+&twi2 {
+	twi-supply = <&reg_bldo2>;
+	clock-frequency = <400000>;
+	pinctrl-0 = <&twi2_custom_pins>;
+	pinctrl-1 = <&twi2_custom_sleep>;
+	pinctrl-names = "default", "sleep";
+	twi_drv_used = <1>;
+	status = "okay";
+};
+
+&pwm1_0 {
+	pinctrl-names = "active", "sleep";
+	pinctrl-0 = <&custom_pwm1_0_active>;
+	pinctrl-1 = <&custom_pwm1_0_sleep>;
+	status = "okay";
+};
+
+&pwm1_3 {
+	pinctrl-names = "active", "sleep";
+	pinctrl-0 = <&custom_pwm1_3_active>;
+	pinctrl-1 = <&custom_pwm1_3_sleep>;
+	status = "okay";
+};
+
+&pwm1_4 {
+	pinctrl-names = "active", "sleep";
+	pinctrl-0 = <&custom_pwm1_4_active>;
+	pinctrl-1 = <&custom_pwm1_4_sleep>;
+	status = "okay";
+};
+
+&pwm1_5 {
+	pinctrl-names = "active", "sleep";
+	pinctrl-0 = <&custom_pwm1_5_active>;
+	pinctrl-1 = <&custom_pwm1_5_sleep>;
+	status = "okay";
+};
